@@ -29,6 +29,8 @@ final class NetworkMonitor {
     // MARK: Published state
 
     private(set) var reading: TrafficReading = .zero
+    /// When the session totals began counting. Continuous, so sleep is included.
+    private(set) var sessionStart = ContinuousClock.now
     /// Recent combined throughput, oldest first, for the sparkline.
     private(set) var history: [Double] = []
     private(set) var interfaceName: String?
@@ -286,6 +288,7 @@ final class NetworkMonitor {
 
     func resetSession() {
         tracker.resetTotals()
+        sessionStart = .now
         reading = TrafficReading(rateIn: reading.rateIn, rateOut: reading.rateOut, totalIn: 0, totalOut: 0)
         history.removeAll()
     }

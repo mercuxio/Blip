@@ -6,6 +6,14 @@ All notable changes to Blip are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] — 2026-12-20
+
+### Changed
+
+- The session totals in the panel now say how long they have been counting:
+  "N GB since 2 days, 3 hours ago" in place of "N GB this session". The first
+  hour is shown in minutes, and resetting the totals restarts the clock.
+
 ## [1.1.0] — 2026-10-21
 
 ### Added

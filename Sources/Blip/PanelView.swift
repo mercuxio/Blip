@@ -8,7 +8,7 @@ struct PanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            RateHeader(reading: monitor.reading)
+            RateHeader(reading: monitor.reading, sessionStart: monitor.sessionStart)
             Divider()
             InterfaceSection(
                 name: monitor.interfaceName,
@@ -37,22 +37,37 @@ struct PanelView: View {
 
 private struct RateHeader: View {
     let reading: TrafficReading
+    let sessionStart: ContinuousClock.Instant
 
     var body: some View {
-        HStack(spacing: 0) {
-            RateColumn(
-                symbol: "arrow.down",
-                tint: .blue,
-                rate: reading.rateIn,
-                total: reading.totalIn
-            )
-            Divider().frame(height: 44)
-            RateColumn(
-                symbol: "arrow.up",
-                tint: .orange,
-                rate: reading.rateOut,
-                total: reading.totalOut
-            )
+        // Timed, because a silent link changes nothing else that would redraw this.
+        TimelineView(.everyMinute) { _ in
+            let elapsed = ContinuousClock.now - sessionStart
+            // Minutes for the first hour, so it never reads "0 hours".
+            let units: Set<Duration.UnitsFormatStyle.Unit> =
+                elapsed < .seconds(3600) ? [.minutes] : [.days, .hours]
+            let duration = elapsed.formatted(.units(
+                allowed: units,
+                width: .wide,
+                fractionalPart: .hide(rounded: .down)
+            ))
+            HStack(spacing: 0) {
+                RateColumn(
+                    symbol: "arrow.down",
+                    tint: .blue,
+                    rate: reading.rateIn,
+                    total: reading.totalIn,
+                    duration: duration
+                )
+                Divider().frame(height: 44)
+                RateColumn(
+                    symbol: "arrow.up",
+                    tint: .orange,
+                    rate: reading.rateOut,
+                    total: reading.totalOut,
+                    duration: duration
+                )
+            }
         }
         .padding(.vertical, 14)
     }
@@ -63,6 +78,7 @@ private struct RateColumn: View {
     let tint: Color
     let rate: Double
     let total: UInt64
+    let duration: String
 
     var body: some View {
         VStack(spacing: 3) {
@@ -74,11 +90,15 @@ private struct RateColumn: View {
                     .font(.system(size: 17, weight: .medium, design: .rounded))
                     .monospacedDigit()
             }
-            Text("\(ByteFormat.total(total)) this session")
+            Text("\(ByteFormat.total(total)) since \(duration) ago")
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
+                // Shrink rather than wrap once the total and the days both get long.
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
+        .padding(.horizontal, 4)
     }
 }
 
